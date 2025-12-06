@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialApp</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function SocialApp() {
+            const [currentUser, setCurrentUser] = useState(null);
+            const [users, setUsers] = useState([]);
+            const [authMode, setAuthMode] = useState('signup');
+
+            useEffect(() => {
+                try {
+                    const savedUser = localStorage.getItem('currentUser');
+                    const savedUsers = localStorage.getItem('users');
+                    if (savedUser) setCurrentUser(JSON.parse(savedUser));
+                    if (savedUsers) setUsers(JSON.parse(savedUsers));
+                } catch(e) {}
+            }, []);
+
+            useEffect(() => {
+                try {
+                    if (currentUser) localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    localStorage.setItem('users', JSON.stringify(users));
+                } catch(e) {}
+            }, [currentUser, users]);
+
+            const handleAuth = (email, password, username, bio, photo) => {
+                if (authMode === 'signup') {
+                    if (!email || !password || !username) {
+                        alert('Remplissez tous les champs');
+                        return;
+                    }
+                    const newUser = {
+                        id: Date.now().toString(),
+                        email,
+                        password,
+                        username,
+                        bio: bio || 'Nouveau sur le réseau',
+                        photo: photo || '👤'
+                    };
+                    setUsers([...users, newUser]);
+                    setCurrentUser(newUser);
+                } else {
+                    const user = users.find(u => u.email === email && u.password === password);
+                    if (user) {
+                        setCurrentUser(user);
+                    } else {
+                        alert('Email ou mot de passe incorrect');
+                    }
+                }
+            };
+
+            const logout = () => {
+                localStorage.clear();
+                window.location.reload();
+            };
+
+            if (!currentUser) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-black to-pink-900 flex items-center justify-center p-4">
+                        <div className="bg-gray-900 p-8 rounded-2xl w-full max-w-md border border-purple-700">
+                            <h2 className="text-3xl font-bold mb-6 text-center text-purple-400">
+                                {authMode === 'login' ? 'Connexion' : 'Inscription'}
+                            </h2>
+                            <input
+                                id="email"
+                                type="email"
+                                placeholder="Email"
+                                className="w-full p-3 mb-4 bg-gray-800 border border-purple-600 rounded-lg text-white"
+                            />
+                            <input
+                                id="password"
+                                type="password"
+                                placeholder="Mot de passe"
+                                className="w-full p-3 mb-4 bg-gray-800 border border-purple-600 rounded-lg text-white"
+                            />
+                            {authMode === 'signup' && (
+                                <>
+                                    <input
+                                        id="username"
+                                        type="text"
+                                        placeholder="Nom d'utilisateur"
+                                        className="w-full p-3 mb-4 bg-gray-800 border border-purple-600 rounded-lg text-white"
+                                    />
+                                    <input
+                                        id="bio"
+                                        type="text"
+                                        placeholder="Bio (optionnel)"
+                                        className="w-full p-3 mb-4 bg-gray-800 border border-purple-600 rounded-lg text-white"
+                                    />
+                                    <input
+                                        id="photo"
+                                        type="text"
+                                        placeholder="Photo emoji (ex: 😎)"
+                                        className="w-full p-3 mb-4 bg-gray-800 border border-purple-600 rounded-lg text-white"
+                                    />
+                                </>
+                            )}
+                            <button
+                                onClick={() => handleAuth(
+                                    document.getElementById('email').value,
+                                    document.getElementById('password').value,
+                                    document.getElementById('username')?.value || '',
+                                    document.getElementById('bio')?.value || '',
+                                    document.getElementById('photo')?.value || ''
+                                )}
+                                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 p-3 rounded-lg font-semibold mb-4 hover:opacity-90 transition"
+                            >
+                                {authMode === 'login' ? 'Se connecter' : "S'inscrire"}
+                            </button>
+                            <button
+                                onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
+                                className="w-full text-purple-400 hover:text-purple-300 transition"
+                            >
+                                {authMode === 'login' ? "Pas de compte ? S'inscrire" : 'Déjà un compte ? Se connecter'}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-black text-white">
+                    <header className="fixed top-0 w-full bg-gradient-to-r from-purple-900 to-black border-b border-purple-800 z-50">
+                        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                                SocialApp
+                            </h1>
+                            <button
+                                onClick={logout}
+                                className="bg-red-600 px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition"
+                            >
+                                Déconnexion
+                            </button>
+                        </div>
+                    </header>
+
+                    <div className="pt-24 pb-20 px-4 max-w-2xl mx-auto">
+                        <div className="bg-gray-900 p-8 rounded-2xl border border-purple-800 text-center">
+                            <div className="text-6xl mb-4">{currentUser.photo}</div>
+                            <h2 className="text-3xl font-bold text-purple-400 mb-2">
+                                Bienvenue {currentUser.username} ! 🎉
+                            </h2>
+                            <p className="text-gray-400 mb-4">{currentUser.bio}</p>
+                            <div className="inline-block bg-green-900 text-green-300 px-6 py-3 rounded-lg mb-6 text-lg">
+                                ✅ Votre réseau social fonctionne !
+                            </div>
+                            <p className="text-sm text-gray-500 mb-4">
+                                📧 Email : {currentUser.email}
+                            </p>
+                            <p className="text-sm text-gray-600">
+                                🚀 Le site est maintenant prêt pour Netlify !
+                            </p>
+                        </div>
+
+                        <div className="mt-8 bg-gray-900 p-6 rounded-2xl border border-purple-800">
+                            <h3 className="text-xl font-bold text-purple-400 mb-4">
+                                📝 Fonctionnalités
+                            </h3>
+                            <ul className="text-gray-400 space-y-3 text-left">
+                                <li className="flex items-start gap-2">
+                                    <span className="text-green-400">✅</span>
+                                    <span><strong>Authentification</strong> - Inscription et connexion</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-green-400">✅</span>
+                                    <span><strong>Stockage local</strong> - Vos données sont sauvegardées</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-green-400">✅</span>
+                                    <span><strong>Design moderne</strong> - Style mauve/noir classe</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-purple-400">🚀</span>
+                                    <span><strong>Prêt à partager</strong> - Uploadez sur Netlify !</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div className="mt-8 bg-gradient-to-r from-purple-900 to-pink-900 p-6 rounded-2xl border border-purple-700">
+                            <h3 className="text-xl font-bold text-white mb-4">
+                                🎯 Comment partager avec vos amis
+                            </h3>
+                            <ol className="text-gray-200 space-y-2 text-left list-decimal list-inside">
+                                <li>Allez sur <strong>drop.netlify.com</strong></li>
+                                <li>Glissez-déposez ce fichier index.html</li>
+                                <li>Récupérez l'URL et partagez-la !</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <nav className="fixed bottom-0 w-full bg-gradient-to-r from-purple-900 to-black border-t border-purple-800">
+                        <div className="max-w-6xl mx-auto px-4 py-3 flex justify-around">
+                            <button className="text-purple-400">🏠</button>
+                            <button className="text-gray-400">🎬</button>
+                            <button className="bg-gradient-to-r from-purple-600 to-pink-600 p-3 rounded-full text-2xl">
+                                ➕
+                            </button>
+                            <button className="text-gray-400">🔍</button>
+                            <button className="text-gray-400">💬</button>
+                            <button className="text-gray-400">👤</button>
+                        </div>
+                    </nav>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SocialApp />);
+    </script>
+</body>
+</html>
